@@ -1,0 +1,44 @@
+name: airdash
+version: "2.0.158"
+icon: snap/gui/airdash.png
+summary: Transfer photos and files anywhere
+description: Send picture from android to mac? Large file over 2gb from pc to pc? AirDash handles it all securely and free.
+
+confinement: strict
+grade: stable
+base: core22
+
+slots:
+  dbus-airdash:
+    interface: dbus
+    bus: session
+    name: io.flown.airdash
+
+apps:
+  airdash:
+    command: airdash
+    extensions: [gnome]
+    plugs:
+      - network
+      - audio-playback
+      - audio-record
+      - home
+      - network-manager
+      - system-observe
+      - screen-inhibit-control
+      - screencast-legacy
+      - pulseaudio
+      - network-status
+      - network-observe
+      - network-bind
+      - network-control
+      - network-manager-observe
+      - desktop
+    slots:
+      - dbus-airdash
+
+parts:
+  airdash-part:
+    source: .
+    plugin: flutter
+    flutter-target: lib/main.dart
