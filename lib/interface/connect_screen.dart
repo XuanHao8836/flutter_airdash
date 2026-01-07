@@ -35,19 +35,39 @@ class _ConnectScreenState extends State<ConnectScreen> {
   String? sendingFileName;
   List<ReceivedFile> receivedFiles = [];
 
-  Future<void> shareFile(BuildContext context, File file) async {
-    final renderObject = context.findRenderObject();
-    if (renderObject == null) return;
+  final _shareButtonKey = GlobalKey();
+  bool _isSharing = false;
 
-    Rect? origin;
-    if (renderObject is RenderBox) {
-      origin = renderObject.localToGlobal(Offset.zero) & renderObject.size;
+  Future<void> shareFile(File file) async {
+    if (_isSharing) return; // chặn spam
+
+    _isSharing = true;
+
+    try {
+      Rect? origin;
+      final box =
+          _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        origin = box.localToGlobal(Offset.zero) & box.size;
+      }
+
+      // fallback
+      origin ??= Rect.fromLTWH(
+        0,
+        0,
+        MediaQuery.of(context).size.width,
+        MediaQuery.of(context).size.height / 2,
+      );
+
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        sharePositionOrigin: origin,
+      );
+    } catch (e) {
+      print("Error sharing file: $e");
+    } finally {
+      _isSharing = false; // reset trạng thái sau khi share xong
     }
-
-    await Share.shareXFiles(
-      [XFile(file.path)],
-      sharePositionOrigin: origin,
-    );
   }
 
   @override
@@ -256,7 +276,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       "${(item.size / 1024 / 1024).toStringAsFixed(2)} MB",
                     ),
                     trailing: ElevatedButton(
-                      onPressed: () => shareFile(context, item.file),
+                      key: _shareButtonKey,
+                      onPressed: () => shareFile(item.file),
                       child: const Text("Share"),
                     ),
                   );
